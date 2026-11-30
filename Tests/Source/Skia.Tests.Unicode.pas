@@ -34,6 +34,14 @@ type
     [Test]
     procedure TestBiDiRegion;
     [Test]
+    procedure TestBiDiRegionEmptyText;
+    [Test]
+    procedure TestBiDiRegionEmbeddedLeftToRight;
+    [Test]
+    procedure TestBiDiRegionLeftToRightOnly;
+    [Test]
+    procedure TestBiDiRegionRightToLeftOnly;
+    [Test]
     procedure TestCodePoint;
     [Test]
     procedure TestBreakIterator;
@@ -111,34 +119,48 @@ begin
   Assert.AreEqual('0 5 6 11 ', LPositions, 'The word breaks of "Hello world"');
 end;
 
-procedure TSkUnicodeTests.TestBiDiRegion;
-type
-  TBiDiRegion = record
-    Start: Integer;
-    &End: Integer;
-    Level: Byte;
-  end;
-const
-  Text: string = 'Testing... سلام دنیا! Hello';
-  Expected: array[0..1] of TBiDiRegion = (
-    (Start: 11; &End: 11; Level: 0),
-    (Start: 20; &End: 20; Level: 1));
+function BiDiRegions(const AText: string; const ADirection: TSkDirection): string;
 var
+  LRegions: string;
+  LPRegions: PString;
   LUnicode: ISkUnicode;
-  LIndexValue: Integer;
-  LIndex: PInteger;
 begin
-  LIndexValue := 0;
-  LIndex := @LIndexValue;
+  LRegions := '';
+  LPRegions := @LRegions;
   LUnicode := TSkUnicode.Create;
-  LUnicode.ForEachBidiRegion(Text, TSkDirection.LeftToRight,
+  LUnicode.ForEachBidiRegion(AText, ADirection,
     procedure (const AStart, AEnd: Integer; const ALevel: Byte)
     begin
-      Assert.AreEqual(Expected[LIndex^].Start, AStart);
-      Assert.AreEqual(Expected[LIndex^].&End, AEnd);
-      Assert.AreEqual(Expected[LIndex^].Level, ALevel);
-      Inc(LIndex^);
+      if not LPRegions^.IsEmpty then
+        LPRegions^ := LPRegions^ + ' ';
+      LPRegions^ := LPRegions^ + Format('%d-%d:%d', [AStart, AEnd, ALevel]);
     end);
+  Result := LRegions;
+end;
+
+procedure TSkUnicodeTests.TestBiDiRegion;
+begin
+  Assert.AreEqual('0-11:0 11-20:1 20-27:0', BiDiRegions('Testing... سلام دنیا! Hello', TSkDirection.LeftToRight));
+end;
+
+procedure TSkUnicodeTests.TestBiDiRegionEmptyText;
+begin
+  Assert.AreEqual('', BiDiRegions('', TSkDirection.LeftToRight));
+end;
+
+procedure TSkUnicodeTests.TestBiDiRegionEmbeddedLeftToRight;
+begin
+  Assert.AreEqual('0-6:1 6-17:2 17-23:1', BiDiRegions('مرحبا Google 2019 مرحبا', TSkDirection.RightToLeft));
+end;
+
+procedure TSkUnicodeTests.TestBiDiRegionLeftToRightOnly;
+begin
+  Assert.AreEqual('0-7:0', BiDiRegions('abc def', TSkDirection.LeftToRight));
+end;
+
+procedure TSkUnicodeTests.TestBiDiRegionRightToLeftOnly;
+begin
+  Assert.AreEqual('0-9:1', BiDiRegions('שלום עולם', TSkDirection.RightToLeft));
 end;
 
 procedure TSkUnicodeTests.TestCodePoint;

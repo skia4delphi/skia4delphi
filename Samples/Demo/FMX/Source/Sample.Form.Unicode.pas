@@ -66,22 +66,14 @@ const
 var
   LUnicode: ISkUnicode;
   LBiDiRegionDescription: string;
-  LStartIndexValue: Integer;
-  LStartIndex: PInteger;
 begin
   LBiDiRegionDescription := '';
-  LStartIndexValue := 0;
-  LStartIndex := @LStartIndexValue;
-
   LUnicode := TSkUnicode.Create;
   LUnicode.ForEachBidiRegion(Text, TSkDirection.LeftToRight,
     procedure (const AStart, AEnd: Integer; const ALevel: Byte)
     begin
-      AddBiDiRegion(LBiDiRegionDescription, Text, LStartIndex^, AEnd, ALevel = 1);
-      LStartIndex^ := AEnd;
+      AddBiDiRegion(LBiDiRegionDescription, Text, AStart, AEnd, ALevel = 1);
     end);
-  if LStartIndexValue < Length(Text) then
-    AddBiDiRegion(LBiDiRegionDescription, Text, LStartIndexValue, Length(Text), False);
 
   ChildForm<TfrmUnicodeBiDiViewer>.Show('BiDi Regions Iterator',
     'Iterates over regions of text based on their direction.',
